@@ -1,6 +1,16 @@
 'use strict';
 const RouteData=Object.create(null), loading=new Map();
 const towns=['茨木市','高槻市','吹田市','摂津市','豊中市','池田市','箕面市','島本町','豊能町','能勢町'];
+function completeAddress(city,address){
+  city=String(city||'').trim();
+  address=String(address||'').trim();
+  if(!address||!city)return address;
+  if(/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(address))return address;
+  if(/^(?:北海道|東京都|京都府|大阪府|.{2,3}県)/.test(address))return address;
+  if(/^(?:[^\d\s]+市|[^\d\s]+郡[^\d\s]+[町村]|[^\d\s]+[町村])/.test(address))return address;
+  const full=city==='島本町'?'三島郡島本町':city==='豊能町'?'豊能郡豊能町':city==='能勢町'?'豊能郡能勢町':city;
+  return '大阪府'+full+address;
+}
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[\s・]/g,'');
 const companyKey=name=>normalize(name).replace(/株式会社|有限会社|合同会社|\([株有]\)/g,'').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
 const validCoords=xy=>Array.isArray(xy)&&xy.length===2&&xy.every(Number.isFinite)&&Math.abs(xy[0])<=180&&Math.abs(xy[1])<=90;

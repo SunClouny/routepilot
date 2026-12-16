@@ -138,7 +138,7 @@ function stopRow(v,i){
   return `<div class="stop ${done?'done':''}" data-row="${v.id}" ${!done?'draggable="true"':''}>
     <span class="grip">${icon('GripVertical',16)}</span><span class="number">${done?icon(v.status==='訪問完了'?'Check':'X',15):i+1}</span>
     <button class="company" data-act="edit" data-id="${v.id}"><strong>${v.fixed?icon('Lock',12):''}${esc(v.name)}</strong><small>${esc(v.address||(v.placeId?'Google Maps で選択済み':'住所未登録'))}</small></button>
-    <button class="slot" data-act="edit" data-id="${v.id}">${done?esc(v.status):`<strong class="${v.at||v.from||v.to?'':'muted'}">${esc(v.at||v.from||v.to||'指定なし')}</strong><small>${v.stay}分</small>`}</button>
+    <button class="slot" data-act="edit" data-id="${v.id}">${done?esc(v.status):`<strong class="${v.at?'':'muted'}">${esc(v.at||'指定なし')}</strong><small>${v.stay}分</small>`}</button>
     ${small('companyMap','MapPinSearch',v.name+' をGoogle マップで検索',v.id,'lookup')}
     ${small('menu','EllipsisVertical','訪問先の操作',v.id)}
   </div>`;
@@ -256,7 +256,6 @@ const select=(o,k,t,opts)=>'<label>'+t+'<select name="'+k+'">'+opts.map(n=>'<opt
 const listBtn=(act,i,t,id='',cls='')=>btn(act,i,t,'listbtn '+cls,id);
 function validateVisit(v){
   if(!v.name?.trim()&&!v.address?.trim())throw Error('企業名または住所を入力してください。');
-  if(v.from&&v.to&&v.from>v.to||v.at&&(v.from&&v.at<v.from||v.to&&v.at>v.to))throw Error('到着可能時間帯と希望到着時刻を確認してください。');
   if(!['高','中','低'].includes(v.priority))throw Error('優先度は高・中・低で指定してください。');
   for(const n of [v.stay,v.travel,v.km])if(n!==''&&(!Number.isFinite(+n)||+n<0||+n>10000))throw Error('滞在時間、移動時間、距離は0以上の数値で入力してください。');
   if(!Number.isInteger(+v.stay)||!Number.isInteger(+v.travel))throw Error('時間は分単位の整数を指定してください。');
@@ -279,19 +278,17 @@ function editVisit(old){
     ${btn('search','Search','法人名簿で検索','btn search')}
     <div class="full" id="matches"></div>
     ${btn('companyMap','MapPinSearch','Google マップで検索','btn full')}
-    ${input(v,'address','住所（直接入力）','text','maxlength="200" placeholder="都道府県・市区町村・番地"','full')}
-    <p class="hint">大阪府の法人名・フリガナで検索できます。登録先が支店の場合は住所を修正してください。位置を指定する場合は「緯度,経度」も使えます。</p>
+    <label>市区町村<select name="city"><option value="">指定なし</option>${towns.map(t=>'<option'+(s.area===t?' selected':'')+'>'+esc(t)+'</option>').join('')}</select></label>
+    ${input(v,'address','住所（市区町村より後）','text','maxlength="200" placeholder="例　駅前1丁目1-1"')}
+    <p class="hint">北摂の市町を選ぶと、市町名より後から入力できます。住所全体の入力も可能です。法人名簿は本店の情報です。</p>
     ${input(v,'at','希望到着時刻','time')}${num(v,'stay','滞在予定（分）')}
-    ${input(v,'from','到着可能・開始','time')}${input(v,'to','到着可能・終了','time')}
     ${select(v,'priority','訪問優先度',['高','中','低'])}${select(v,'status','状態',['未訪問','訪問完了','キャンセル'])}
     ${check(v,'fixed','順序を固定')}${check({star:matching(v)>=0},'star','お気に入り登録')}
     <label class="full">メモ<textarea name="memo" maxlength="2000">${esc(v.memo)}</textarea></label>
-    <h3>手動プランの移動見込み</h3>
-    ${num(v,'travel','直前の地点から（分）',false)}${input(v,'km','距離（km）','number','min="0" step="any"')}
-    <p class="hint">出発元にかかわらずこの値を使用します。移動時間が未入力の場合は${s.allowance}分を確保します。</p>
     ${old?btn('delete','Trash2','訪問先を削除','text danger',v.id):''}
   </div>`,old?'変更を保存':'追加する',data=>{
-    const {area,star,...vals}=data;
+    const {area,star,city,...vals}=data;
+    vals.address=completeAddress(city,vals.address);
     const updated={...v,...vals,name:vals.name||vals.address};
     validateVisit(updated);
     const index=matching(v);
@@ -610,6 +607,7 @@ async function action(b){
       const item=results[+id],form=$('#dialogform').elements;
       form.namedItem('name').value=item.name;
       form.address.value=item.address;
+      form.city.value='';
       chosenPlace=item;
       $('#matches').innerHTML='<small>'+esc(item.name)+' · '+esc(item.address)+'</small><div class="hint">'+companyCredit+'</div>';break;
     }

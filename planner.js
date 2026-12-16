@@ -3,7 +3,7 @@ const minute = s => s ? Number(s.slice(0,2))*60 + Number(s.slice(3,5)) : null;
 const pad = x => String(x).padStart(2,'0');
 const clock = n => n==null?'—':(n>=1440?'翌'.repeat(Math.floor(n/1440)):'')+pad(Math.floor(n/60)%24)+':'+pad(n%60);
 const priority = v => ({高:3,中:2,低:1})[v.priority] || 2;
-const deadline = v => minute(v.at) ?? minute(v.to);
+const deadline = v => minute(v.at);
 const startPoint = s => ({id:'start',name:s.start,point:s.startPoint});
 const endPoint = s => s.round && (s.home||s.start) ? {id:'end',name:s.home||s.start,point:s.home?s.homePoint:s.startPoint} : !s.round && s.end ? {id:'end',name:s.end} : null;
 const pair = (a,b) => a.id+'>'+b.id;
@@ -55,7 +55,7 @@ function schedule(order,s,leg) {
     t+=travel.min+extra;
     buffer+=extra;
     const arrival=t, target=v===end?null:deadline(v);
-    const earliest=v===end?0:(minute(v.at)??minute(v.from)??0);
+    const earliest=v===end?0:(minute(v.at)??0);
     if(v!==end && pending() && Math.max(earliest,t)>=lunch) {
       wait+=Math.max(0,lunch-t);
       pause(Math.max(t,lunch));

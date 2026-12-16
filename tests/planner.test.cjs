@@ -11,7 +11,7 @@ test('時間指定と待機、帰着を考慮',()=>{
  assert.equal(p.total,p.drive+p.wait+p.stay+p.buffer);
 });
 test('昼休憩を待機から除外し、早着・遅刻を別に記録',()=>{
- const p=schedule([visit('a',{at:'13:30'}),visit('b',{from:'13:00',to:'14:00'})],{...s,lunch:'12:00',breakMin:60,back:'14:00'},legs);
+ const p=schedule([visit('a',{at:'13:30'}),visit('b',{at:'14:00'})],{...s,lunch:'12:00',breakMin:60,back:'14:00'},legs);
  assert.equal(p.wait,200);assert.equal(p.missed,1);assert.equal(p.rows[1].delay,10);
  assert.equal(p.over,40);assert.equal(p.total,p.drive+p.wait+p.stay+60);
 });

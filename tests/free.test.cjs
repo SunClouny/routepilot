@@ -61,3 +61,11 @@ test('同名企業は自動採用せず、一括照合で名簿は地域ごと�
   assert.equal(result.length,3);
   assert.equal(result.some(r=>r.node.v.name==='試験'),false);
 });
+
+test('市町名を選択して町名から入力し、住所全体は二重にしない',()=>{
+  assert.equal(free.completeAddress('茨木市','駅前1丁目1-1'),'大阪府茨木市駅前1丁目1-1');
+  assert.equal(free.completeAddress('島本町','桜井1丁目'),'大阪府三島郡島本町桜井1丁目');
+  assert.equal(free.completeAddress('茨木市','高槻市駅前1丁目'),'高槻市駅前1丁目');
+  assert.equal(free.completeAddress('茨木市','大阪府吹田市江坂町'),'大阪府吹田市江坂町');
+  assert.equal(free.completeAddress('茨木市','34.8,135.5'),'34.8,135.5');
+});
