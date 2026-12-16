@@ -140,6 +140,7 @@ function stopRow(v,i){
     <button class="company" data-act="edit" data-id="${v.id}"><strong>${v.fixed?icon('Lock',12):''}${esc(v.name)}</strong><small>${esc(v.address||(v.placeId?'Google Maps で選択済み':'住所未登録'))}</small></button>
     <button class="slot" data-act="edit" data-id="${v.id}">${done?esc(v.status):`<strong class="${v.at?'':'muted'}">${esc(v.at||'指定なし')}</strong><small>${v.stay}分</small>`}</button>
     ${small('companyMap','MapPinSearch',v.name+' をGoogle マップで検索',v.id,'lookup')}
+    ${small('delete','Trash2',v.name+' を削除',v.id,'removeStop')}
     ${small('menu','EllipsisVertical','訪問先の操作',v.id)}
   </div>`;
 }

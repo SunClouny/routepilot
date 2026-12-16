@@ -277,6 +277,8 @@ aside{grid-column:1;grid-row:1}
 #handoff .shareLink:hover{color:var(--blue)}
 .stop .square.lookup{color:#4674ad;margin:0 -5px 0 0;width:27px}
 .stop .square.lookup:hover{color:var(--blue)}
+.stop .square.removeStop{color:#9b5962;width:27px;margin:0 -5px 0 0}
+.stop .square.removeStop:hover{color:#c53131;background:#fff1f2}
 .stop .lookup+.square{margin-left:-5px}
 .stop{gap:8px}
 .stop .company strong{font-size:13.5px}
