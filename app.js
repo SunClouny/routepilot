@@ -278,17 +278,16 @@ function editVisit(old){
     ${btn('search','Search','法人名簿で検索','btn search')}
     <div class="full" id="matches"></div>
     ${btn('companyMap','MapPinSearch','Google マップで検索','btn full')}
-    <label>市区町村<select name="city"><option value="">指定なし</option>${towns.map(t=>'<option'+(s.area===t?' selected':'')+'>'+esc(t)+'</option>').join('')}</select></label>
-    ${input(v,'address','住所（市区町村より後）','text','maxlength="200" placeholder="例　駅前1丁目1-1"')}
-    <p class="hint">北摂の市町を選ぶと、市町名より後から入力できます。住所全体の入力も可能です。法人名簿は本店の情報です。</p>
+    ${input(v,'address','住所','text','maxlength="200" placeholder="例　鮎川4-7-28"','full')}
+    <p class="hint">町名から市町を特定できる場合は自動補完します。同じ町名が複数ある場合は市町名を入力してください。法人名簿は本店の情報です。</p>
     ${input(v,'at','希望到着時刻','time')}${num(v,'stay','滞在予定（分）')}
     ${select(v,'priority','訪問優先度',['高','中','低'])}${select(v,'status','状態',['未訪問','訪問完了','キャンセル'])}
     ${check(v,'fixed','順序を固定')}${check({star:matching(v)>=0},'star','お気に入り登録')}
     <label class="full">メモ<textarea name="memo" maxlength="2000">${esc(v.memo)}</textarea></label>
     ${old?btn('delete','Trash2','訪問先を削除','text danger',v.id):''}
   </div>`,old?'変更を保存':'追加する',data=>{
-    const {area,star,city,...vals}=data;
-    vals.address=completeAddress(city,vals.address);
+    const {area,star,...vals}=data;
+    vals.address=completeAddress(vals.address);
     const updated={...v,...vals,name:vals.name||vals.address};
     validateVisit(updated);
     const index=matching(v);
@@ -607,7 +606,6 @@ async function action(b){
       const item=results[+id],form=$('#dialogform').elements;
       form.namedItem('name').value=item.name;
       form.address.value=item.address;
-      form.city.value='';
       chosenPlace=item;
       $('#matches').innerHTML='<small>'+esc(item.name)+' · '+esc(item.address)+'</small><div class="hint">'+companyCredit+'</div>';break;
     }

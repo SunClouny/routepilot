@@ -140,7 +140,7 @@ async function copySegment(all=false){
 function searchCompany(v){
   if(!v){
     const fields=$('#dialogform').elements;
-    v={name:fields.namedItem('name').value,address:completeAddress(fields.city.value,fields.address.value)};
+    v={name:fields.namedItem('name').value,address:completeAddress(fields.address.value)};
   }
   window.open(mapsSearch(v),'_blank','noopener,noreferrer');
 }
