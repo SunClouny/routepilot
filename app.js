@@ -35,6 +35,7 @@ let db;
 try{db=JSON.parse(localStorage.getItem(keyDB))||initial()}catch{db=initial()}
 db.defaultStart??='';
 let compared=false;
+let inlineOpen=false,inlineDraft=null,inlineResults=[];
 let {s,visits}=db.plan,plans=[],selected=db.plan.index||0,view='map',tab='map',rec=0,toastTimeout;
 const active=()=>plans[selected],remaining=()=>visits.filter(v=>v.status==='未訪問');
 const engine=()=>active()?.rows[0]?.travel.engine;
@@ -111,6 +112,7 @@ function header(){
   document.body.dataset.tab=tab;
 }
 function panel(){
+  if(inlineOpen)rememberInline($('#inlineVisit'));
   const scroll=$('#panel .scroll')?.scrollTop||0;
   const order=orderedList();
   const timeField='<label class="control time">'+icon('Clock3',17)+'<input type="time" aria-label="出発時刻" data-set="time" value="'+s.time+'"></label>';
@@ -127,11 +129,47 @@ function panel(){
     </section>
     <section class="stops"><div class="heading"><h2>訪問先 <b class="count">${visits.length}件</b></h2>${btn('bulk','Upload','一括登録','text')+small('add','Plus','訪問先を追加','','quick text')}</div>
     <div id="list">${order.map((v,i)=>stopRow(v,i)).join('')||'<div class="empty">住所や会社名を入力してください。<br>Excelから複数行を貼り付けられます。</div>'}</div>
-    ${btn('add','Plus','訪問先を追加','dashed')}
+    ${inlineOpen?inlineForm():btn('add','Plus','訪問先を追加','dashed')}
     ${active()?btn('optimize','Sparkles','訪問順を整理','btn full mobileSort'):''}
     </section>
   </div>`;
   $('#panel .scroll').scrollTop=scroll;
+}
+function inlineForm(){
+  const v=inlineDraft||visit();
+  return `<form id="inlineVisit" class="inlineVisit">
+    <div class="inlineHead"><strong>訪問先を追加</strong>${small('cancelInline','X','追加を閉じる')}</div>
+    <div class="form">
+      ${input(v,'name','企業名','text','maxlength="150" placeholder="企業名・事業所名"','full')}
+      ${input(v,'address','住所','text','maxlength="200" placeholder="例　鮎川4-7-28"','full')}
+      <p class="hint">町名から市町を特定できる場合は自動補完します。</p>
+      ${input(v,'at','希望到着時刻','time')}${num(v,'stay','滞在予定（分）')}
+      ${select(v,'priority','訪問優先度',['高','中','低'])}
+      ${check(v,'fixed','順序を固定')}${check(v,'star','お気に入り登録')}
+      <label class="full">メモ<textarea name="memo" maxlength="2000">${esc(v.memo)}</textarea></label>
+    </div>
+    <div class="inlineActions">${btn('inlineSearch','Search','法人名簿で検索','btn')}${btn('inlineMap','MapPinSearch','Google マップで検索','btn')}</div>
+    <div id="inlineMatches" aria-live="polite">${inlineResults.map((item,i)=>listBtn('inlinePick','MapPin','<span>'+esc(item.name)+'<small>'+esc(item.address)+'</small></span>',i)).join('')}</div>
+    <div id="inlineError" role="alert" class="inlineError"></div>
+    <button type="submit" class="primary full">追加する</button>
+  </form>`;
+}
+function rememberInline(form){
+  if(!form)return;
+  inlineDraft||=visit();
+  for(const el of form.elements){
+    if(!el.name)continue;
+    inlineDraft[el.name]=el.type==='checkbox'?el.checked:el.type==='number'&&el.value!==''?Number(el.value):el.value;
+  }
+}
+function openInline(){
+  inlineOpen=true;inlineDraft||=visit();
+  if(modal.open)closeModal();
+  if(matchMedia('(max-width:900px)').matches){tab='editplan';header()}
+  panel();
+  const form=$('#inlineVisit');
+  form.scrollIntoView({block:'nearest'});
+  form.elements.namedItem('name').focus({preventScroll:true});
 }
 function stopRow(v,i){
   const done=v.status!=='未訪問';
@@ -233,6 +271,7 @@ function show(title,body,action='',callback=null,wide=false){
 }
 function error(e){
   let message=String(e?.message||e);
+  if(inlineOpen&&!modal.open&&$('#inlineError')){$('#inlineError').textContent=message;return}
   if(modal.open&&$('.error')){$('.error').textContent=message;$('.error').scrollIntoView({block:'nearest'})}
   else notify(message);
 }
@@ -368,6 +407,7 @@ function historyDialog(){
   show('訪問履歴','<h3>保存したプラン</h3>'+(db.saved.map((p,i)=>'<div class="item"><div>'+esc(p.s.date)+'　'+p.visits.length+'件<small>'+esc(p.s.start)+' 発</small></div>'+btn('loadPlan','FolderOpen','開く','btn',i)+'</div>').join('')||'<small>新規プラン作成時に現在の内容を保存します。</small>')+'<h3>活動記録</h3>'+(db.history.map(v=>'<div class="item"><div>'+esc(v.name)+'<small>'+esc(v.date)+' '+esc(v.time)+'　'+esc(v.address)+'</small></div>'+esc(v.status)+'</div>').join('')||'<small>訪問完了やキャンセルを記録します。</small>'));
 }
 function changePlan(next){
+  inlineOpen=false;inlineDraft=null;inlineResults=[];
   if(visits.length)db.saved.unshift(structuredClone(db.plan));
   closeModal();openPlan(next);
   $('#panel .scroll').scrollTop=0;
@@ -599,7 +639,34 @@ async function action(b){
     case 'star':if(matching(v)<0)db.favorites.push({...v});else db.favorites.splice(matching(v),1);save();closeModal();notify('お気に入りを更新しました');break;
     case 'mode':s.mode=id;recalc();break;
     case 'details':detailDialog();break;
-    case 'add':editVisit();break;
+    case 'add':openInline();break;
+    case 'cancelInline':inlineOpen=false;inlineDraft=null;inlineResults=[];panel();break;
+    case 'inlineSearch':{
+      const form=$('#inlineVisit'),target=$('#inlineMatches');
+      rememberInline(form);
+      const query=inlineDraft.name.trim()||inlineDraft.address.trim();
+      if(!query)throw Error('企業名または住所を入力してください。');
+      const id=++jobId;
+      b.disabled=true;target.textContent='大阪府の法人名簿を検索中…';
+      try{
+        const found=await findCompanies(query,s.area);
+        if(!target.isConnected||id!==jobId)return;
+        inlineResults=found;
+        target.innerHTML='<div class="hint">'+companyCredit+'<br>'+(found.length?'所在地を選んでください。':'候補がありません。住所を直接入力できます。')+'</div>'+found.map((item,i)=>listBtn('inlinePick','MapPin','<span>'+esc(item.name)+'<small>'+esc(item.address)+'</small></span>',i)).join('');
+      }finally{if(b.isConnected)b.disabled=false}
+      break;
+    }
+    case 'inlinePick':{
+      const form=$('#inlineVisit'),item=inlineResults[+id];
+      rememberInline(form);inlineDraft.name=item.name;inlineDraft.address=item.address;
+      form.elements.namedItem('name').value=item.name;form.elements.address.value=item.address;
+      $('#inlineMatches').innerHTML='<div class="hint">'+esc(item.name)+' · '+esc(item.address)+'<br>'+companyCredit+'</div>';
+      break;
+    }
+    case 'inlineMap':{
+      const form=$('#inlineVisit');rememberInline(form);
+      window.open(mapsSearch({name:inlineDraft.name,address:completeAddress(inlineDraft.address)}),'_blank','noopener,noreferrer');break;
+    }
     case 'edit':editVisit(v);break;
     case 'menu':menu(v);break;
     case 'search':await search(b);break;
@@ -640,6 +707,31 @@ async function action(b){
     }
   }
 }
+document.addEventListener('input',e=>{
+  if(e.target.closest('#inlineVisit')){
+    rememberInline($('#inlineVisit'));
+    if(['name','address'].includes(e.target.name)){inlineResults=[];$('#inlineMatches').replaceChildren()}
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='inlineVisit')return;
+  e.preventDefault();
+  const form=e.target;
+  try{
+    rememberInline(form);
+    const v={...inlineDraft,address:completeAddress(inlineDraft.address.trim())};
+    v.name=v.name.trim()||v.address;
+    validateVisit(v);
+    if(visits.length>=300)throw Error('1プラン300件以内に分けてください。');
+    if(v.star&&matching(v)<0)db.favorites.push({...v});
+    delete v.star;visits.push(v);
+    inlineDraft=visit();inlineResults=[];form.remove();recalc();
+    const next=$('#inlineVisit');
+    next.scrollIntoView({block:'nearest'});
+    next.elements.namedItem('name').focus({preventScroll:true});
+    notify('訪問先を追加しました');
+  }catch(err){$('#inlineError').textContent=err.message}
+});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(b)action(b).catch(error);

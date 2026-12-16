@@ -382,3 +382,20 @@ input[data-set=end]{margin-top:8px}
 .preset:hover{text-decoration:underline}
 .originPref span{flex:1;text-align:left;overflow-wrap:anywhere}
 @media(max-width:365px){.preset svg{display:none}.originTitle{gap:3px}.split{grid-template-columns:minmax(0,1fr) 98px;gap:7px}}
+.inlineVisit{margin-top:12px;padding:14px;border:1px solid #c8d8f2;border-radius:12px;background:#f8fbff}
+.inlineHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.inlineHead .square{margin:-5px}
+.inlineVisit .form{gap:10px}
+.inlineVisit .form label{font-size:12px;color:#4b5b72;font-weight:600}
+.inlineVisit .form label.check{font-weight:500}
+.inlineVisit textarea{min-height:64px}
+.inlineVisit .hint{margin:0;line-height:1.5;font-size:12px}
+.inlineActions{display:flex;gap:6px;margin-top:12px}
+.inlineActions .btn{flex:1;padding:7px 5px;font-size:11px;white-space:nowrap}
+.inlineActions svg{width:15px}
+.inlineError{color:#c53131;font-size:12px;margin:6px 0}
+.inlineError:empty{display:none}
+#inlineMatches{max-height:200px;overflow:auto}
+#inlineMatches .listbtn{padding:8px 4px;border-bottom:1px solid var(--line)}
+#inlineMatches .hint{margin-top:8px}
+.inlineVisit>button[type=submit]{height:41px;margin-top:10px}
