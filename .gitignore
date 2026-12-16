@@ -1,0 +1,10 @@
+.DS_Store
+.env*
+*.key
+*.csv
+*.xlsx
+*.json
+*.zip
+node_modules/
+*.log
+private/
